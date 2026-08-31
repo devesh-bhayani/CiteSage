@@ -10,7 +10,7 @@ Known issues & scoped fixes: **GAPS.md** (audit ordered by severity — check it
 
 ## Key Commands
 - Lint: `ruff check src/ --fix && black --target-version py311 src/`
-- Test: `pytest tests/ -v` (149 tests; unit-only: `pytest tests/unit -q`, ~1 min)
+- Test: `pytest tests/ -q` (186 tests = 146 unit + 40 integration; ~8 s once model caches are warm)
 - Eval (full, 40–90 min on Ollama): `python -m citesage.evaluation.run_eval --dataset tests/eval/golden_dataset.json --output reports/baseline_ollama.json --errors reports/baseline_ollama_errors.jsonl`
 - Eval smoke (cheap, do this first): add `--subset 5` or `--category factual_lookup`
 - Cost pre-flight (free, no queries run): `--estimate-cost` — projects spend vs `--budget` from a prior report's tokens; exit 1 = over budget
@@ -19,7 +19,9 @@ Known issues & scoped fixes: **GAPS.md** (audit ordered by severity — check it
 - Query: `python -m citesage.cli "question"`
 - Serve: `uvicorn citesage.api.main:app --reload`
 - UI: `streamlit run src/citesage/ui/app.py`
-- Use the venv python on this machine: `.venv/Scripts/python.exe`
+- Use the venv python on this machine (macOS/Apple Silicon): `.venv/bin/python`
+- Env setup from scratch: `uv sync` — creates `.venv` on Python 3.11 from the committed `uv.lock`.
+  Do NOT use `uv sync --extra dev`: it errors, because dev deps live in `[dependency-groups]`, not `optional-dependencies`.
 
 ## Critical Rules
 - YOU MUST cite-or-decline: never generate answers unsupported by retrieved context.
@@ -48,7 +50,12 @@ Known issues & scoped fixes: **GAPS.md** (audit ordered by severity — check it
 - `generation/generator.py` is dead code (superseded by graph nodes) — don't extend it. `prompts/v1/verify_citations.yaml` (plural) is also unused; the live one is `verify_citation.yaml`.
 - config.yaml is found by walking up from cwd; tests chdir to repo root via `tests/conftest.py`.
 - First query per process is slow (~30–60 s model cold-load). Ollama timeout is 180 s (`CITESAGE_OLLAMA_TIMEOUT`) to survive generator↔grader model swaps.
-- Windows: use here-strings/heredocs for multi-line commit messages; expect CRLF warnings from git (harmless).
+- **Line endings are normalized to LF by `.gitattributes` (`* text=auto`).** If a checkout ever again shows dozens of files as wholly modified, that is CRLF drift from a Windows checkout, NOT real edits — confirm with `git diff --ignore-all-space --stat` (empty = line endings only) before changing anything. Note `git status` can also show stale entries after a bulk rewrite; `git add --renormalize .` clears the stat cache.
+- **`pre-commit` hooks embed an absolute interpreter path** in `.git/hooks/pre-commit`, so they break when the repo moves machines. Re-run `pre-commit install` after a move.
+- **`pytest-timeout` is NOT a dev dependency** — `--timeout` is not a valid pytest flag in this repo.
+- **A fresh machine downloads models on first test run** (tiktoken `cl100k_base`, `all-MiniLM-L6-v2`, `ms-marco-MiniLM-L-6-v2`). Pre-warm them; a sleeping laptop or flaky link stalls *collection* for hours and surfaces as `ChunkedEncodingError` in `test_chunker.py`, which looks like a test failure but is a download failure.
+- When timing or exit-checking a run, don't pipe pytest into `tail` — you capture the pipe's exit code, not pytest's (and zsh uses `$pipestatus`, not `$PIPESTATUS`).
+- Windows: use here-strings/heredocs for multi-line commit messages.
 
 ## Current state (2026-06-15)
 - Provider is `ollama` in config.yaml. The Anthropic "green run" (the only path to the Phase-3 targets, esp. p95 < 5 s) has never run — blocked on API credits.

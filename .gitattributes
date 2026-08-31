@@ -1,0 +1,8 @@
+# Normalize all text files to LF in the repository.
+# Without this, a Windows checkout (core.autocrlf=true) writes CRLF into the
+# working tree while the index holds LF, and every touched file shows as
+# fully modified on a non-Windows machine. Git detects binary files itself.
+* text=auto
+
+# Files that must stay LF in the working tree on every platform.
+*.sh text eol=lf
