@@ -183,7 +183,7 @@ src/citesage/
 ├── cli.py        Command-line entry point
 ├── config/       Pydantic-validated config.yaml loader
 ├── evaluation/   Golden-dataset runner, LLM judge, regression gate
-├── generation/   Generator + citation verifier
+├── generation/   Citation verifier (token-overlap check + LLM judge)
 ├── graph/        LangGraph pipeline, nodes, state, routing
 ├── ingestion/    Loaders, tiktoken-based chunker, ChromaDB storage, BM25
 ├── prompts/      Versioned YAML prompts (no inline prompt strings)

@@ -247,6 +247,16 @@ class BM25Index:
         a changed mtime (another process re-ingested) forces a fresh
         deserialize. Returns an empty index if the file does not yet exist
         (never cached, so the index is picked up as soon as one is written).
+
+        Security:
+            This unpickles ``index_path``, and ``pickle.load`` executes
+            arbitrary code embedded in the payload. The index is therefore
+            only as trustworthy as the data directory it lives in. That is
+            fine for a local, single-user checkout, but the file MUST NOT be
+            read from a shared, world-writable, or user-uploaded location.
+            Rebuild it from source documents instead of accepting one from
+            an untrusted party. Replacing this format with version-tagged
+            JSON is tracked in GAPS.md #9.
         """
         instance = cls(index_path)
         key = str(instance._path.resolve())

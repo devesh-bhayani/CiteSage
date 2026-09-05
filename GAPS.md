@@ -67,11 +67,17 @@
 **Why it matters:** A retry-behavior fix (e.g. retrying only on `OllamaConnectionError`) must be applied 4 places; they will drift.
 **Fix (scoped):** Move retry + `_merge_usage` into `utils/llm_factory.py` (or a new `utils/llm_retry.py`), import everywhere. Pure refactor, tests exist to catch breakage.
 
-## 7. Dead code: `generation/generator.py` and `prompts/v1/verify_citations.yaml`
+## 7. ~~Dead code: `generation/generator.py` and `prompts/v1/verify_citations.yaml`~~ — FIXED 2026-08-31
 
-**What:** `Generator` class is imported nowhere (grep confirms); the LangGraph nodes superseded it. `verify_citations.yaml` (plural) is never loaded — only `verify_citation.yaml` (singular) is.
-**Why it matters:** A newcomer (or a smaller model) will "fix" or extend the dead path and wonder why nothing changes. This nearly duplicates the fast-path node's logic.
-**Fix (scoped):** Delete `src/citesage/generation/generator.py` and `prompts/v1/verify_citations.yaml`; fix any `generation/__init__.py` re-exports; run tests.
+**What it was:** the `Generator` class was imported nowhere; the LangGraph nodes superseded it. `verify_citations.yaml` (plural) was never loaded — only `verify_citation.yaml` (singular) is. A newcomer (or a smaller model) would "fix" or extend the dead path and wonder why nothing changed.
+
+**Fix shipped:** deleted both files (173 + 8 lines) and dropped the `Generator` / `GenerationResult` re-exports from `generation/__init__.py`, which now exports only `CitationVerifier` and `VerificationResult`.
+
+**Verified, not assumed:**
+- Grep across `*.py` / `*.yaml` / `*.toml` / `*.md` found the symbols only in that re-export and in prose; no live code and no test referenced them.
+- `load_prompt()` resolves prompts by explicit name (no directory scan), so removing an unused YAML cannot affect loading.
+- The re-export was genuinely load-bearing to delete *together with* the module: tests import `citesage.generation.citation_verifier` directly, which still executes the package `__init__`.
+- 186 tests pass; ruff, black, and mypy clean on the touched files.
 
 ## 8. Untested critical paths
 
@@ -81,10 +87,12 @@
 
 ## 9. Security (all LOW severity in the local-dev context, flag before any real deployment)
 
-- **Non-constant-time API key compare** — `received != expected` in `api/main.py:require_api_key`. Fix: `secrets.compare_digest`. One line.
-- **BM25 index is `pickle.load`ed** (`ingestion/storage.py:BM25Index.load`) — arbitrary code execution if `data/bm25_index.pkl` is attacker-supplied. Fine locally; unacceptable if the data dir is ever shared/user-writable. Fix later: version-tagged JSON + rebuilding, or at minimum a docstring warning.
-- **Rate-limit key embeds the first 12 chars of the API key** (`_rate_limit_key`) — key material can leak into limiter storage/logs. Fix: hash the header (`sha256(header)[:12]`).
-- **`/health` reveals whether `ANTHROPIC_API_KEY` is set** to unauthenticated callers. Debatable; consider gating the `has_credentials` field behind auth.
+**Three of the four were fixed 2026-08-31; the fourth is a deliberate no-op (see below).**
+
+- ~~**Non-constant-time API key compare**~~ — FIXED. `require_api_key` now uses `secrets.compare_digest`, comparing **UTF-8-encoded bytes** rather than `str`: `compare_digest` raises `TypeError` on a non-ASCII `str`, so a unicode key in `CITESAGE_API_KEY` would otherwise have turned a 401 into a 500. Verified: missing / wrong / near-miss (last byte differs) keys all 401, correct key 200, non-ASCII env key returns a clean 401 against an ASCII header, and dev-open mode still bypasses.
+- ~~**BM25 index is `pickle.load`ed**~~ — DOCUMENTED, not structurally fixed. `BM25Index.load` now carries a `Security:` docstring section stating that unpickling executes arbitrary code, that the file must never be read from a shared/world-writable/user-uploaded location, and that it should be rebuilt from source documents rather than accepted from an untrusted party. The real fix (version-tagged JSON) is still open and still tracked here.
+- ~~**Rate-limit key embeds the first 12 chars of the API key**~~ — FIXED. `_rate_limit_key` now returns `sha256(header)[:12]`, so no key material reaches limiter storage or any log line echoing the bucket. Verified the bucket is a deterministic sha256 prefix containing no substring of the key.
+- **`/health` reveals whether `ANTHROPIC_API_KEY` is set** — STILL OPEN, and deliberately untouched. Dropping the `has_credentials` field would be cosmetic: the sibling `ok` field is computed from the same boolean, and `status` flips to `degraded` when credentials are absent, so the bit leaks three ways. Genuinely closing it means either authenticating `/health` or making it less informative — a product decision, not a one-liner. Do not "fix" this by deleting the field alone.
 - `.env` handling is **correct** (gitignored, only `.env.example` tracked) — no action.
 
 ## 10. Docs/config disagree with code (each one is a future wrong decision)

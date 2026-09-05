@@ -91,4 +91,4 @@ Safe to change casually: `ui/app.py`, `cli.py` output formatting, `scripts/compa
 - On Windows: git warns CRLF on touched files (harmless); black needs `--target-version py311`; pre-commit runs ruff/black/mypy on commit and **will block** commits.
 - `python -m citesage.evaluation.run_eval` supports `--subset N` and `--category X` for cheap smoke runs — use them before a full 40–90 min Ollama run.
 - The eval **overwrites** `--output`/`--errors` files only at the very end of the run; a killed run leaves the old files untouched.
-- `generation/generator.py` (`Generator` class) is **dead code** — the LangGraph nodes reimplemented it. Don't extend it thinking it's live.
+- `generation/generator.py` (`Generator` class) was **dead code** and was deleted 2026-08-31 (GAPS.md #7), along with the never-loaded `prompts/v1/verify_citations.yaml`. The LangGraph nodes are the only generation path; `generation/` now contains just the citation verifier.

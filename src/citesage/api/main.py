@@ -26,7 +26,9 @@ Errors
 
 from __future__ import annotations
 
+import hashlib
 import os
+import secrets
 import shutil
 import tempfile
 import time
@@ -84,7 +86,10 @@ def _get_api_key() -> Optional[str]:
 def _rate_limit_key(request: Request) -> str:
     header = request.headers.get("X-API-Key")
     if header:
-        return f"key:{header[:12]}"
+        # Hash rather than slice: the raw prefix would otherwise land in
+        # limiter storage and any log line that echoes the bucket key.
+        digest = hashlib.sha256(header.encode("utf-8")).hexdigest()[:12]
+        return f"key:{digest}"
     return f"ip:{get_remote_address(request)}"
 
 
@@ -228,7 +233,11 @@ def require_api_key(request: Request) -> str:
     if expected is None:
         return "dev-open-mode"
     received = request.headers.get("X-API-Key")
-    if not received or received != expected:
+    # Constant-time compare: a plain `!=` leaks key material through timing,
+    # since it returns at the first differing byte.
+    if not received or not secrets.compare_digest(
+        received.encode("utf-8"), expected.encode("utf-8")
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid X-API-Key header.",
