@@ -22,7 +22,7 @@ It is a **portfolio project** by devesh-bhayani demonstrating production-grade R
 | FastAPI + slowapi | API with key auth, rate limiting, RFC 7807 errors |
 | Streamlit (`ui/app.py`) | Thin demo front-end over the API |
 | structlog | Every stage logs structured events (`graph.retrieve`, `pipeline.complete`, …) |
-| pytest (149 tests) | Unit + integration; LLM calls stubbed in integration tests |
+| pytest (186 tests) | Unit + integration; LLM calls stubbed in integration tests |
 
 ## Architecture
 

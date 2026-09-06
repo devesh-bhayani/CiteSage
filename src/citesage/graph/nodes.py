@@ -421,7 +421,8 @@ def verify_citations_node(state: RAGState) -> dict:
     """Hybrid citation check via CitationVerifier (token overlap + Haiku judge).
 
     Delegates to :class:`~citesage.generation.CitationVerifier` which applies
-    a 0.3 overlap threshold before escalating to the LLM judge.
+    the ``CitationVerifier.WEAK_THRESHOLD`` overlap threshold (0.55) before
+    escalating to the LLM judge.
 
     confidence mapping:
       "high"    → all cited sources supported

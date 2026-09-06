@@ -57,9 +57,10 @@ Known issues & scoped fixes: **GAPS.md** (audit ordered by severity — check it
 - When timing or exit-checking a run, don't pipe pytest into `tail` — you capture the pipe's exit code, not pytest's (and zsh uses `$pipestatus`, not `$PIPESTATUS`).
 - Windows: use here-strings/heredocs for multi-line commit messages.
 
-## Current state (2026-06-15)
-- Provider is `ollama` in config.yaml. The Anthropic "green run" (the only path to the Phase-3 targets, esp. p95 < 5 s) has never run — blocked on API credits.
-- Latest committed baseline (`reports/baseline_ollama.json`): all 4 Phase-3 targets FAIL (acc 64.6%, cit-prec 36.9%, decline-recall 70%, p95 122 s). Local-model ceiling + single-doc corpus (GAPS.md #2). Don't quote these numbers as achievements.
+## Current state (2026-09-06)
+- Provider is `ollama` in config.yaml. The Anthropic "green run" (the only path to the Phase-3 targets, esp. p95 < 5 s) has never run — blocked on API credits. `--estimate-cost` projects it at $1.53 against the $2.00 cap (GAPS.md #12); re-run it immediately before spending, the headroom is thin.
+- Latest committed baseline (`reports/baseline_ollama.json`, 2026-07-20, 65/65 on the 16-doc corpus): all 4 Phase-3 targets FAIL — accuracy **70.0%** (target ≥85%), citation precision **25.2%** (≥90%), decline recall **60.0%** (≥85%), p50 **7.6 s** / p95 **122.8 s** (<5 s). Don't quote these as achievements.
+- The binding constraint is the **cross-encoder reranker**, not retrieval breadth (GAPS.md #13): raising `rerank_candidates` 15→20 lifted candidate-pool recall 78%→84% and moved nothing downstream. Treat any metric change attributed to `bm25_top_k` / `vector_top_k` / `rerank_candidates` as suspect until the reranker itself changes.
 
 ## Compaction
 Preserve: modified file list, current phase, active test failures, arch decisions.

@@ -555,7 +555,7 @@ class TestDeclinePath:
         mock_llm_invoke,
         MockCitationVerifier,
     ):
-        """Score -12.0 far below decline_threshold (-5.0) → decline, 0 LLM calls."""
+        """Score -12.0 far below decline_threshold (-2.5) → decline, 0 LLM calls."""
         chunk = _make_chunk("c1", "Unrelated content about cooking.")
         very_low_scored = _scored("c1", -12.0, "Unrelated content about cooking.")
 

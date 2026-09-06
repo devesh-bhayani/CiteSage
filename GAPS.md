@@ -95,15 +95,20 @@
 - **`/health` reveals whether `ANTHROPIC_API_KEY` is set** — STILL OPEN, and deliberately untouched. Dropping the `has_credentials` field would be cosmetic: the sibling `ok` field is computed from the same boolean, and `status` flips to `degraded` when credentials are absent, so the bit leaks three ways. Genuinely closing it means either authenticating `/health` or making it less informative — a product decision, not a one-liner. Do not "fix" this by deleting the field alone.
 - `.env` handling is **correct** (gitignored, only `.env.example` tracked) — no action.
 
-## 10. Docs/config disagree with code (each one is a future wrong decision)
+## 10. ~~Docs/config disagree with code~~ — FIXED 2026-09-06
 
-- `CitationVerifier.WEAK_THRESHOLD = 0.55` but its own docstring, the module docstring, and `nodes.py:verify_citations_node` docstring all say **0.3** (`generation/citation_verifier.py:86-89`).
-- `graph/CLAUDE.md` says routing threshold **0.7**; `config.yaml` has **0.8**.
-- `RetrievalConfig.decline_threshold` code default **-5.0** (`config/__init__.py:64`) vs yaml **-2.5** — code default is dead weight that misleads.
-- `graph/pipeline.py` docstring promises "fast p50 ~2 s" — true only for the never-run Anthropic provider; Ollama p50 is ~6 s.
-- `pyproject.toml` description is the scaffold placeholder "Add your description here".
-- Junk file in repo root: `Usersadmin.claudesettings.json` (0 bytes, committed by accident).
-**Fix (scoped):** Single doc-sync commit: correct the four docstrings/CLAUDE.md numbers, delete the junk file, write a real pyproject description. No behavior change.
+**What it was:** six places where a reader would take away a wrong number or a wrong impression. All corrected in one sync pass.
+
+- ~~`CitationVerifier.WEAK_THRESHOLD = 0.55` but docstrings say **0.3**~~ — FIXED in `citation_verifier.py` and `nodes.py:verify_citations_node`, both of which now name the constant rather than restating a literal, with a note that these have drifted before. (Audit nuance: the *module* docstring was never wrong — it referenced `WEAK_THRESHOLD` symbolically. Only two sites carried the stale 0.3.)
+- ~~`graph/CLAUDE.md` says routing threshold **0.7**; `config.yaml` has **0.8**~~ — FIXED: now states 0.8 / -2.5 and points at config.yaml as the source of truth.
+- ~~`RetrievalConfig.decline_threshold` code default **-5.0** vs yaml **-2.5**~~ — FIXED by **removing the default**, not by syncing it: a duplicated value can drift again, and nothing constructs `RetrievalConfig` outside `Settings(**yaml)`. A missing key now fails pydantic validation loudly instead of silently applying a threshold nobody configured. Verified both ways (loads -2.5; omitting it raises `ValidationError`).
+- ~~`graph/pipeline.py` promises "fast p50 ~2 s"~~ — FIXED: p50 figures in `pipeline.py` and `graph/CLAUDE.md` are now labelled **targets for the never-run Anthropic provider**, alongside the measured Ollama reality (p50 **7.6 s**, p95 122.8 s). Note the audit's own "~6 s" was itself stale — the measured p50 is 7.6 s.
+- ~~`pyproject.toml` scaffold placeholder~~ — FIXED with a real description.
+- ~~Junk file `Usersadmin.claudesettings.json`~~ — DELETED (0 bytes, committed by accident in the Phase 2 commit `7ae2189`).
+
+**Found while verifying, not in the original audit:** `tests/integration/test_graph_routing.py:558` still described the decline threshold as `-5.0`; corrected to `-2.5`. Stale counts of "149 tests" in `CLAUDE.md`/`PROJECT.md` were corrected to 186, and CLAUDE.md's "Current state" block still carried the pre-corpus-expansion baseline (acc 64.6% / cit-prec 36.9%) — refreshed to the 2026-07-20 numbers.
+
+**Behaviour change, small but real:** `decline_threshold` is now a required config key. That is intentional, but it is not free: two config fixtures in `tests/unit/test_config.py` (the shared `_write_minimal_config` and a second inline dict in `test_per_type_override`) omitted the key and relied on the old default, so both had to gain it. Worth noting how that was missed: grepping for `RetrievalConfig(` showed no direct constructions, but configs are actually built as dicts through `Settings(**data)`, which that grep never covered. The tests caught it; the grep would not have.
 
 ## 11. Half-finished / aspirational features
 

@@ -61,7 +61,10 @@ class RetrievalConfig(BaseModel):
     # Floor for the cross-encoder reranker score (Phase 2+).
     confidence_threshold: float
     # Hard-decline threshold: scores below this skip the LLM grading step.
-    decline_threshold: float = -5.0
+    # Deliberately has NO default: the old -5.0 contradicted config.yaml's
+    # -2.5 and silently misled anyone reading the model instead of the yaml
+    # (GAPS.md #10). A missing key now fails validation loudly.
+    decline_threshold: float
 
 
 class PricingModelConfig(BaseModel):

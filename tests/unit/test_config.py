@@ -48,6 +48,9 @@ def _write_minimal_config(path: Path) -> Path:
             "rrf_k": 60,
             "vector_score_threshold": 0.3,
             "confidence_threshold": 0.7,
+            # Required (no code default) so config.yaml stays the single
+            # source of truth for routing thresholds — see GAPS.md #10.
+            "decline_threshold": -2.5,
         },
         "prompts": {"version": "v1", "path": "src/citesage/prompts"},
         "paths": {
@@ -203,6 +206,7 @@ class TestChunkingForDocType:
                 "rrf_k": 60,
                 "vector_score_threshold": 0.3,
                 "confidence_threshold": 0.7,
+                "decline_threshold": -2.5,
             },
             "prompts": {"version": "v1", "path": "p"},
             "paths": {"chroma_db": "c", "bm25_index": "b", "documents": "d"},

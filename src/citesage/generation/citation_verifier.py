@@ -83,7 +83,9 @@ class CitationVerifier:
     ----------
     weak_threshold:
         Token-overlap ratio below which a citation is considered *weak* and
-        escalated to the LLM judge.  Default 0.3 (30 % token overlap).
+        escalated to the LLM judge.  Defaults to ``WEAK_THRESHOLD``
+        (0.55 = 55 % token overlap) — keep this text in sync with the
+        class attribute below; they have drifted before (GAPS.md #10).
     """
 
     WEAK_THRESHOLD: float = 0.55

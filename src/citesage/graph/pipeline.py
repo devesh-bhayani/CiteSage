@@ -4,17 +4,23 @@ Two paths, chosen automatically after cross-encoder reranking:
 
   FAST PATH   (top reranker score >= confidence_threshold):
     retrieve → rerank → generate_fast → END
-    One Sonnet call.  p50 latency ~2 s.
+    One generator call.  Target p50 ~2 s (Anthropic).
 
   THOROUGH PATH (top reranker score < confidence_threshold):
     retrieve → rerank → grade_relevance → generate_thorough
              → verify_citations → END
     With one optional retry via transform_query → retrieve.
-    3–4 LLM calls.  p50 latency ~5 s.
+    3–4 LLM calls.  Target p50 ~5 s (Anthropic).
 
   DECLINE (no chunks survive retrieval or relevance grading):
     → decline → END
     Zero LLM calls.
+
+  NOTE: the p50 figures above are *targets* for the Anthropic provider,
+  which has never been run (blocked on API credits). Measured on the
+  current Ollama provider, whole-run latency is p50 7.6 s / p95 122.8 s
+  (reports/baseline_ollama.json, 2026-07-20, 65/65). Don't quote the
+  targets as achieved numbers.
 
 Entry point
 -----------

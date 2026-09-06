@@ -1,7 +1,7 @@
 [project]
 name = "citesage"
 version = "0.1.0"
-description = "Add your description here"
+description = "Document QA that cites every claim or declines — hybrid retrieval, score-based routing, and citation verification over a LangGraph pipeline."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
