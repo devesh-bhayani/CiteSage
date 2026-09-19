@@ -9,6 +9,8 @@
 - **"Phase 3"** is a pre-existing term in this repo (`docs/phases/PHASE3_*.md`) for the eval-target-passing exercise on the Anthropic provider, not a step in this plan — it remains blocked on API credits and was not attempted this cycle.
 - **Bonus, not planned:** CI's first-ever run failed (`ModuleNotFoundError: No module named 'citesage'` — no `[build-system]` in `pyproject.toml`, so `uv sync` never installed the project). Fixed same session (`44f261a`); confirmed green on the next push.
 
+**Update 2026-09-19 — fixed since that plan:** #7 (dead code), #9 (3 of 4 items), #10 (doc/config drift), and #6 (retry consolidation). **Still open:** #4, #8 (partially), #9 (BM25 pickle → JSON; `/health` credential bit), #11, #13.
+
 ---
 
 ## 1. ~~Eval is non-deterministic~~ — FIXED 2026-06-15
@@ -61,11 +63,20 @@
 
 **Fix shipped:** `.github/workflows/test.yml` — ubuntu, uv (cached), ruff + black check, then `pytest tests/unit tests/integration` (175 tests; LLM calls stubbed). HuggingFace model cache keyed on config.yaml. The eval job is deliberately excluded (needs a live Ollama daemon or funded Anthropic credits — noted in the workflow). First green run on GitHub not yet observed — check the Actions tab after the next push; the lockfile was resolved on Windows, so a Linux-only dependency hiccup on first run is the most likely failure mode.
 
-## 6. Four copies of LLM retry logic; two copies of `_format_sources` and `_merge_usage`
+## 6. ~~Four copies of LLM retry logic; two copies of `_format_sources` and `_merge_usage`~~ — FIXED 2026-09-19
 
-**What:** Exponential-backoff retry is reimplemented in `graph/nodes.py:_llm_invoke_with_retry`, `generation/generator.py:_invoke_with_retry`, `generation/citation_verifier.py:_llm_judge`, and `evaluation/run_eval.py:AnswerGrader.grade` (subtly different: 3 attempts vs loop-else, different logging). `_format_sources` exists in both `nodes.py` and `generator.py`; `_merge_usage` in both `nodes.py` and `citation_verifier.py`.
-**Why it matters:** A retry-behavior fix (e.g. retrying only on `OllamaConnectionError`) must be applied 4 places; they will drift.
-**Fix (scoped):** Move retry + `_merge_usage` into `utils/llm_factory.py` (or a new `utils/llm_retry.py`), import everywhere. Pure refactor, tests exist to catch breakage.
+**What it was:** exponential-backoff retry was hand-rolled in every place that called an LLM, and the copies had drifted: different usage extraction, different logging (the eval grader's copy logged nothing at all), and different retry scope. `_merge_usage` existed twice. By the time this was fixed there were **three** retry copies, not four — the `generator.py` copy (and with it the duplicate `_format_sources`) went away with the dead-code deletion in #7.
+
+**Fix shipped:** new `src/citesage/utils/llm_calls.py` holds the single implementation — `invoke_with_retry` (max 3 attempts, 1 s then 2 s, re-raises the last error), `extract_usage`, and `merge_usage`. Graph nodes, the citation judge, and the eval grader all call it. Retry *mechanics* are shared; failure *policy* stays with each caller, because the three genuinely differ: nodes and the eval grader let the final error propagate, while the citation judge catches it and returns a conservative `("PARTIAL", {})`. Each caller passes its own `log_event`, so retries stay distinguishable in logs. After this change every LLM `.invoke` in `src/` goes through the one helper (`pipeline.py`'s `_app.invoke` is the LangGraph app, not an LLM).
+
+**Non-obvious constraints, recorded so nobody undoes them:**
+- `nodes.py` imports the helper **under its old name**, `_llm_invoke_with_retry`. Nine integration tests patch `citesage.graph.nodes._llm_invoke_with_retry`, which only intercepts calls while that name is looked up in the `nodes` module. A direct import would silently leave those mocks intercepting nothing. A test pins the alias.
+- Usage extraction had three variants. They agree on every response shape this codebase produces (verified against the real `_OllamaResponse` and LangChain `AIMessage`) and diverged only on shapes that never occur. The unified `extract_usage` never raises on any shape, including bare test doubles.
+- The old citation-judge loop parsed the reply *inside* its try block, so non-text content raised, burned two more LLM calls on a deterministic failure, then returned `PARTIAL`. It now reaches the same `("PARTIAL", {})` after one call.
+
+**Behaviour changes (all deliberate, none on a path the current providers exercise):** the eval grader now logs `eval.grader.retry` on each retry where it was previously silent; it also gains the `response_metadata["usage"]` fallback it lacked, so it can no longer under-count cost if a provider reports usage only there; and non-text judge replies stop costing two wasted retries.
+
+**Verified:** 215 tests pass (29 new in `tests/unit/test_llm_calls.py`); ruff, black and mypy pre-commit hooks pass. The new tests were mutation-checked: six deliberate breaks (sleeping after the final attempt, retrying `BaseException` and so swallowing Ctrl-C, returning the model's own usage dict, dropping the usage fallback, removing the judge's non-text guard, raising instead of returning `PARTIAL`) were each caught. mypy: zero new errors, and **two pre-existing errors are now gone — both were mypy flagging exactly the non-text-content hazard above** (`.strip()` on `str | list` in the judge, and the old nodes helper declaring `-> tuple[str, dict]` while returning list content).
 
 ## 7. ~~Dead code: `generation/generator.py` and `prompts/v1/verify_citations.yaml`~~ — FIXED 2026-08-31
 

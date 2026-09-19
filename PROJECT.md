@@ -22,7 +22,7 @@ It is a **portfolio project** by devesh-bhayani demonstrating production-grade R
 | FastAPI + slowapi | API with key auth, rate limiting, RFC 7807 errors |
 | Streamlit (`ui/app.py`) | Thin demo front-end over the API |
 | structlog | Every stage logs structured events (`graph.retrieve`, `pipeline.complete`, …) |
-| pytest (186 tests) | Unit + integration; LLM calls stubbed in integration tests |
+| pytest (215 tests) | Unit + integration; LLM calls stubbed in integration tests |
 
 ## Architecture
 
@@ -65,7 +65,7 @@ QUERY (LangGraph state machine — graph/pipeline.py, graph/nodes.py)
 
 ## Current quality status (be honest with yourself, updated 2026-07-23)
 
-- **All 186 tests pass** (unit + integration), and **CI now enforces this on every push** (`.github/workflows/test.yml`, GitHub Actions, green). The pipeline runs end-to-end on Ollama, 65/65 eval queries, no crashes.
+- **All 215 tests pass** (unit + integration), and **CI now enforces this on every push** (`.github/workflows/test.yml`, GitHub Actions, green). The pipeline runs end-to-end on Ollama, 65/65 eval queries, no crashes.
 - **The remediation plan (GAPS.md Phases 1/2/4) is complete** — see GAPS.md's status banner for what closed and what's still open. Nothing below should be read as "Phase 3 passing"; that's a separate, still-blocked exercise (next bullet).
 - **All 4 Phase-3 eval targets still fail on Ollama**, and are expected to keep failing on this provider: latest baseline `reports/baseline_ollama.json` (2026-07-20, post-tuning) — accuracy 70.0% vs ≥85%, citation precision 25.2% vs ≥90%, decline recall 60.0% vs ≥85%, p95 122.8 s vs <5 s. This is a local-model ceiling (see GAPS.md #13); the intended "green" run uses the Anthropic provider and has never been executed (blocked on API credits). A pre-flight `--estimate-cost` (GAPS.md #12) now exists so that run can be budget-checked before it spends anything — projected at $1.53 against the $2.00 cap.
 - **Ollama decoding is pinned** (temperature=0, seed=42) so eval runs are reproducible (GAPS.md #1, fixed). Baselines recorded before that fix carry a ±6–10 pp noise floor and aren't comparable to post-pinning runs.
@@ -76,6 +76,7 @@ QUERY (LangGraph state machine — graph/pipeline.py, graph/nodes.py)
 
 - `graph/nodes.py` + `graph/pipeline.py` — the whole query flow and routing thresholds.
 - `utils/llm_factory.py` — provider switch, Ollama quirk handling, timeout. Subtle; every behavior in it exists because something broke.
+- `utils/llm_calls.py` — the one retry/backoff implementation every LLM call goes through, plus token-usage extraction and merging. A change here changes all LLM calls at once; `tests/unit/test_llm_calls.py` pins both the mechanics and each caller's failure policy.
 - `retrieval/reranker.py` / `ingestion/storage.py` — contain the `lru_cache` model loaders that prevent the OOM.
 - `ingestion/chunker.py` — chunk IDs feed the golden dataset; changing chunking **silently invalidates all 65 expected-chunk references**.
 - `config.yaml` thresholds — tiny numeric edits swing eval metrics by tens of points.

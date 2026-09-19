@@ -28,7 +28,6 @@ from __future__ import annotations
 
 import json
 import re
-import time
 
 import structlog
 from dotenv import load_dotenv
@@ -37,6 +36,12 @@ from langchain_core.messages import HumanMessage, SystemMessage
 
 from ..config import get_settings
 from ..utils.llm_factory import get_generator_llm, get_grader_llm
+
+# Imported under its old node-local name on purpose: the integration tests
+# patch ``citesage.graph.nodes._llm_invoke_with_retry``, which only intercepts
+# calls that look the name up in this module.
+from ..utils.llm_calls import invoke_with_retry as _llm_invoke_with_retry
+from ..utils.llm_calls import merge_usage
 from ..generation.citation_verifier import CitationVerifier
 from ..ingestion.models import Chunk
 from ..prompts import load_prompt
@@ -60,45 +65,6 @@ def _haiku() -> BaseChatModel:
 
 def _sonnet() -> BaseChatModel:
     return get_generator_llm(max_tokens=1024)
-
-
-def _llm_invoke_with_retry(
-    llm: BaseChatModel,
-    messages: list,
-    max_attempts: int = 3,
-    base_delay: float = 1.0,
-) -> tuple[str, dict]:
-    """Invoke *llm* with exponential backoff.  Returns (text, usage_dict)."""
-    last_exc: Exception | None = None
-    for attempt in range(1, max_attempts + 1):
-        try:
-            response = llm.invoke(messages)
-            usage: dict = {}
-            if hasattr(response, "usage_metadata") and response.usage_metadata:
-                usage = dict(response.usage_metadata)
-            elif hasattr(response, "response_metadata"):
-                usage = (response.response_metadata or {}).get("usage", {})
-            return response.content, usage
-        except Exception as exc:
-            last_exc = exc
-            if attempt < max_attempts:
-                delay = base_delay * (2 ** (attempt - 1))
-                logger.warning(
-                    "llm.retry", attempt=attempt, delay=delay, error=str(exc)
-                )
-                time.sleep(delay)
-    raise last_exc  # type: ignore[misc]
-
-
-def _merge_usage(base: dict, new: dict) -> dict:
-    """Accumulate flat token counts across multiple LLM calls."""
-    merged = dict(base)
-    for k, v in new.items():
-        if isinstance(v, (int, float)):
-            merged[k] = merged.get(k, 0) + v
-        else:
-            merged.setdefault(k, v)
-    return merged
 
 
 def _merge_model_usage(base: dict, model_name: str, usage: dict) -> dict:
@@ -265,13 +231,13 @@ def generate_fast_node(state: RAGState) -> dict:
         confidence=vresult.confidence,
     )
 
-    accumulated_usage = _merge_usage(state.get("token_usage", {}), usage)
+    accumulated_usage = merge_usage(state.get("token_usage", {}), usage)
     accumulated_model = _merge_model_usage(
         state.get("model_usage", {}), model_name, usage
     )
     if vresult.token_usage:
         grader_name = settings.models.grader
-        accumulated_usage = _merge_usage(accumulated_usage, vresult.token_usage)
+        accumulated_usage = merge_usage(accumulated_usage, vresult.token_usage)
         accumulated_model = _merge_model_usage(
             accumulated_model, grader_name, vresult.token_usage
         )
@@ -361,7 +327,7 @@ def grade_relevance_node(state: RAGState) -> dict:
 
     return {
         "reranked_chunks": kept,
-        "token_usage": _merge_usage(state.get("token_usage", {}), usage),
+        "token_usage": merge_usage(state.get("token_usage", {}), usage),
         "model_usage": _merge_model_usage(
             state.get("model_usage", {}), model_name, usage
         ),
@@ -405,7 +371,7 @@ def generate_thorough_node(state: RAGState) -> dict:
         "answer": text,
         "citations": chunks,
         "path_taken": "thorough",
-        "token_usage": _merge_usage(state.get("token_usage", {}), usage),
+        "token_usage": merge_usage(state.get("token_usage", {}), usage),
         "model_usage": _merge_model_usage(
             state.get("model_usage", {}), model_name, usage
         ),
@@ -455,7 +421,7 @@ def verify_citations_node(state: RAGState) -> dict:
         entry["input_tokens"] += result.token_usage.get("input_tokens", 0)
         entry["output_tokens"] += result.token_usage.get("output_tokens", 0)
         entry["calls"] += result.llm_calls  # one entry per judge call
-        updates["token_usage"] = _merge_usage(
+        updates["token_usage"] = merge_usage(
             state.get("token_usage", {}), result.token_usage
         )
         updates["model_usage"] = new_model_usage
@@ -508,7 +474,7 @@ def transform_query_node(state: RAGState) -> dict:
         "answer": "",
         "citations": [],
         "confidence": "",
-        "token_usage": _merge_usage(state.get("token_usage", {}), usage),
+        "token_usage": merge_usage(state.get("token_usage", {}), usage),
         "model_usage": _merge_model_usage(
             state.get("model_usage", {}), model_name, usage
         ),

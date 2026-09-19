@@ -46,6 +46,7 @@ from ..utils.llm_factory import get_grader_llm
 from ..graph.pipeline import PipelineResult, run_pipeline
 from ..prompts import load_prompt
 from ..utils.cost_tracker import CostTracker
+from ..utils.llm_calls import invoke_with_retry
 
 load_dotenv()
 logger = structlog.get_logger(__name__)
@@ -156,6 +157,9 @@ class AnswerGrader:
         """Return (verdict, reason, call_cost_usd).
 
         verdict: "correct" | "partial" | "incorrect"
+
+        Raises the last LLM error if all retry attempts fail — a grading
+        failure must stop the run, not be scored as a verdict.
         """
         prompt = load_prompt("eval_grade")
         messages = [
@@ -169,21 +173,9 @@ class AnswerGrader:
             ),
         ]
 
-        last_exc: Exception | None = None
-        response = None
-        usage: dict = {}
-        for attempt in range(1, 4):
-            try:
-                response = self._llm.invoke(messages)
-                if hasattr(response, "usage_metadata") and response.usage_metadata:
-                    usage = dict(response.usage_metadata)
-                break
-            except Exception as exc:
-                last_exc = exc
-                if attempt < 3:
-                    time.sleep(2 ** (attempt - 1))
-        else:
-            raise last_exc  # type: ignore[misc]
+        content, usage = invoke_with_retry(
+            self._llm, messages, log_event="eval.grader.retry"
+        )
 
         # Accumulate cost
         model_usage = {self._model_name: {**usage, "calls": 1}}
@@ -191,7 +183,7 @@ class AnswerGrader:
         self.total_cost_usd += call_cost
 
         # Parse JSON response
-        text = (response.content or "").strip()  # type: ignore[union-attr]
+        text = (content or "").strip()
         verdict, reason = _parse_grade_response(text)
 
         return verdict, reason, call_cost

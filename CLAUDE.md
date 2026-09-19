@@ -10,7 +10,7 @@ Known issues & scoped fixes: **GAPS.md** (audit ordered by severity — check it
 
 ## Key Commands
 - Lint: `ruff check src/ --fix && black --target-version py311 src/`
-- Test: `pytest tests/ -q` (186 tests = 146 unit + 40 integration; ~8 s once model caches are warm)
+- Test: `pytest tests/ -q` (215 tests = 175 unit + 40 integration; ~4–8 s once model caches are warm)
 - Eval (full, 40–90 min on Ollama): `python -m citesage.evaluation.run_eval --dataset tests/eval/golden_dataset.json --output reports/baseline_ollama.json --errors reports/baseline_ollama_errors.jsonl`
 - Eval smoke (cheap, do this first): add `--subset 5` or `--category factual_lookup`
 - Cost pre-flight (free, no queries run): `--estimate-cost` — projects spend vs `--budget` from a prior report's tokens; exit 1 = over budget
@@ -26,7 +26,7 @@ Known issues & scoped fixes: **GAPS.md** (audit ordered by severity — check it
 ## Critical Rules
 - YOU MUST cite-or-decline: never generate answers unsupported by retrieved context.
 - YOU MUST use token-based chunking via tiktoken length_function, NOT character count.
-- YOU MUST retry all LLM calls with exponential backoff (max 3, base 1s).
+- YOU MUST retry all LLM calls with exponential backoff (max 3, base 1s) — via `utils/llm_calls.invoke_with_retry`, the single implementation. Never hand-roll a retry loop; catch around the call if you need a fallback value instead of an exception.
 - NEVER hardcode model names — use config.yaml. NEVER write inline prompt strings — YAML in `src/citesage/prompts/v1/`.
 - Use the grader model (Haiku-class) for routing/grading/judging; generator model (Sonnet-class) for generation only.
 - All components (chunker, retriever, embedder, reranker) must be swappable via config. Log token usage per query.

@@ -24,13 +24,13 @@ Step 3 — Decision:
 from __future__ import annotations
 
 import re
-import time
 from dataclasses import dataclass, field
 
 import structlog
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
 
+from ..utils.llm_calls import invoke_with_retry, merge_usage
 from ..utils.llm_factory import get_grader_llm
 from ..prompts import load_prompt
 from ..retrieval._types import ScoredChunk
@@ -38,16 +38,6 @@ from ..retrieval._types import ScoredChunk
 load_dotenv()
 
 logger = structlog.get_logger(__name__)
-
-
-def _merge_usage(base: dict, new: dict) -> dict:
-    merged = dict(base)
-    for k, v in new.items():
-        if isinstance(v, (int, float)):
-            merged[k] = merged.get(k, 0) + v
-        else:
-            merged.setdefault(k, v)
-    return merged
 
 
 # ---------------------------------------------------------------------------
@@ -146,7 +136,7 @@ class CitationVerifier:
             verdict, usage = self._llm_judge(
                 verify_prompt, claim_context, source_content
             )
-            accumulated_usage = _merge_usage(accumulated_usage, usage)
+            accumulated_usage = merge_usage(accumulated_usage, usage)
             result.llm_calls += 1
 
             if verdict == "YES":
@@ -228,48 +218,48 @@ class CitationVerifier:
     ) -> tuple[str, dict]:
         """Call Haiku to judge whether *source* supports *claim*.
 
-        Returns ``("YES"|"NO"|"PARTIAL", usage_dict)``.
-        Defaults to ``"YES"`` on error to avoid false declines.
+        Returns ``("YES"|"NO"|"PARTIAL", usage_dict)``. Never raises:
+
+        * every attempt fails -> ``("PARTIAL", {})``, a conservative verdict
+          that flags the citation for review rather than silently approving it;
+        * a reply with no recognisable verdict -> ``"NO"``.
         """
         msg_text = f"Claim: {claim[:400]}\n\nSource: {source[:600]}"
         messages = [
             SystemMessage(content=verify_prompt["system"]),
             HumanMessage(content=msg_text),
         ]
-        last_exc: Exception | None = None
-        for attempt in range(1, max_attempts + 1):
-            try:
-                response = self._llm.invoke(messages)
-                usage: dict = {}
-                um = getattr(response, "usage_metadata", None)
-                if isinstance(um, dict):
-                    usage = um
-                elif not um:
-                    rm = getattr(response, "response_metadata", None)
-                    if isinstance(rm, dict):
-                        usage = rm.get("usage", {})
-                raw = response.content.strip().upper()
-                if raw in ("YES", "NO", "PARTIAL"):
-                    return raw, usage
-                for keyword in ("PARTIAL", "YES", "NO"):
-                    if keyword in raw:
-                        return keyword, usage
-                logger.warning(
-                    "citation_verifier.unexpected_response",
-                    raw=raw[:40],
-                    defaulting_to="NO",
-                )
-                return "NO", usage
-            except Exception as exc:
-                last_exc = exc
-                if attempt < max_attempts:
-                    delay = base_delay * (2 ** (attempt - 1))
-                    logger.warning(
-                        "citation_verifier.retry",
-                        attempt=attempt,
-                        delay=delay,
-                        error=str(exc),
-                    )
-                    time.sleep(delay)
-        logger.error("citation_verifier.llm_failed", error=str(last_exc))
-        return "PARTIAL", {}  # conservative: flag for review, don't silently approve
+        try:
+            content, usage = invoke_with_retry(
+                self._llm,
+                messages,
+                max_attempts=max_attempts,
+                base_delay=base_delay,
+                log_event="citation_verifier.retry",
+            )
+        except Exception as exc:
+            logger.error("citation_verifier.llm_failed", error=str(exc))
+            return (
+                "PARTIAL",
+                {},
+            )  # conservative: flag for review, don't silently approve
+        if not isinstance(content, str):
+            # Same outcome as the old inline loop, which parsed inside its try
+            # block and so retried this deterministic failure before giving up.
+            logger.error(
+                "citation_verifier.llm_failed",
+                error=f"non-text content: {type(content).__name__}",
+            )
+            return "PARTIAL", {}
+        raw = content.strip().upper()
+        if raw in ("YES", "NO", "PARTIAL"):
+            return raw, usage
+        for keyword in ("PARTIAL", "YES", "NO"):
+            if keyword in raw:
+                return keyword, usage
+        logger.warning(
+            "citation_verifier.unexpected_response",
+            raw=raw[:40],
+            defaulting_to="NO",
+        )
+        return "NO", usage
