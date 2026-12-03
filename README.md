@@ -112,8 +112,9 @@ models:
   grader:    "claude-haiku-4-5-20251001"     # or "qwen3-small:latest"
 ```
 
-Ollama runs fully offline (free, slower). Anthropic hits the Phase 3
-latency SLO (p95 < 5 s). Pick whichever matches your constraints.
+Ollama runs fully offline (free, slower). The Anthropic provider is the
+intended path to the Phase 3 latency target (p95 < 5 s), but that target
+has not been measured yet. Pick whichever matches your constraints.
 
 ---
 
@@ -142,12 +143,13 @@ Phase 3 exit targets:
 See [docs/phases/PHASE3_EVALUATION.md](docs/phases/PHASE3_EVALUATION.md) for
 the full methodology and [reports/](reports/) for historical runs.
 
-Regression gate (used in CI):
+Regression gate (run manually; CI runs the unit and integration tests
+only, not the eval, because the eval needs a live LLM):
 
 ```bash
 python -m citesage.evaluation.check_regression \
-  --new reports/baseline_scores.json \
-  --old reports/baseline_scores.json
+  --baseline reports/baseline_scores.json \
+  --current  reports/eval_report.json
 ```
 
 ---
@@ -165,13 +167,15 @@ ruff check src/ --fix && black src/
 pytest tests/ -v
 ```
 
-The test suite has three tiers:
+CI runs the first two tiers (215 tests) on every push:
 
 - `tests/unit/` — deterministic unit tests (chunker, RRF, citation
-  verifier, config, cost tracker)
+  verifier, config, cost tracker, LLM retry helpers)
 - `tests/integration/` — graph routing + FastAPI surface with stubbed
   LLM calls
-- `tests/eval/` — the golden dataset
+
+`tests/eval/` holds the golden dataset. It is not a pytest suite and is
+not run in CI: it is scored by `run_eval` (above) against a live LLM.
 
 ---
 
