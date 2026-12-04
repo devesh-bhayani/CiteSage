@@ -3,7 +3,8 @@
 Critical rules (from ingestion CLAUDE.md):
 - MUST use tiktoken length_function with RecursiveCharacterTextSplitter.
 - NEVER pass chunk_size without length_function — that defaults to characters.
-- Chunk ID = SHA-256(chunk_text + source_file) for idempotency.
+- Chunk ID = SHA-256(chunk_text + source_file) for idempotency, with path
+  separators normalised to "/" so IDs match across Windows and POSIX.
 - ChunkerFactory builds per-doc-type chunkers from config.yaml.
 """
 
@@ -29,8 +30,17 @@ if TYPE_CHECKING:
 
 
 def _make_chunk_id(chunk_text: str, source_file: str) -> str:
-    """Return SHA-256(chunk_text + source_file) as a hex string."""
-    raw = (chunk_text + source_file).encode("utf-8")
+    """Return SHA-256(chunk_text + source_file) as a hex string.
+
+    Backslashes in ``source_file`` are normalised to forward slashes before
+    hashing, so the same file ingested on Windows (``data\\documents\\a.md``)
+    and on macOS/Linux (``data/documents/a.md``) gets the same ID. Without
+    this, every ID in ``tests/eval/golden_dataset.json`` silently stopped
+    resolving whenever the index was rebuilt on the other platform. The stored
+    ``source_file`` metadata is left as the loader produced it.
+    """
+    normalised_source = source_file.replace("\\", "/")
+    raw = (chunk_text + normalised_source).encode("utf-8")
     return hashlib.sha256(raw).hexdigest()
 
 

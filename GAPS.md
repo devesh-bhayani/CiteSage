@@ -194,3 +194,11 @@ That null is the evidence, not a disappointment: pool recall rose 78% → 84% an
 - If a GPU is ever free: re-time `bge-reranker-v2-m3` on CUDA; +11pp recall is worth real money if it fits the latency budget there.
 - Decline routing needs a signal that isn't the cross-encoder score (the LLM grader already exists for this) — treat `decline_threshold` as a coarse pre-filter, not the decision.
 - Do not read a citation-precision change after this commit as a retrieval win: `rerank_candidates` 15 → 20 changes the *pool*, not what generation sees.
+
+## 14. ~~Chunk IDs depended on the OS path separator~~ (FIXED 2026-12-03)
+
+**What:** `_make_chunk_id` hashed `chunk_text + source_file`, and `source_file` is `str(path)`, so the same file got `data\documents\x.md` on Windows and `data/documents/x.md` on macOS/Linux. Rebuilding the index on the Mac gave 34/34 identical chunk texts and 0/34 identical IDs. The golden set's `expected_source_chunks` were built on Windows, so after any rebuild on another OS every expected ID would have stopped resolving and citation precision would have read 0% with no error.
+
+**Fix shipped:** `_make_chunk_id` normalises `\` to `/` before hashing (stored `source_file` metadata unchanged). Index rebuilt on macOS; the 56 golden references (4 distinct chunks) were remapped by identical content, and all 34 old-to-new pairs are saved in `docs/eval/chunk_id_map_2026-12-03.json` so IDs in reports written before this date stay translatable. Verified: Chroma and BM25 hold the same 34 new IDs, every golden reference resolves, and `scripts/retrieval_recall.py` reproduces #13 exactly (pool 84%, final top-5 60%, misses 13 rerank-drop / 8 both-miss / 1 rrf-dilution).
+
+**Still true:** IDs depend on the path as passed to ingest (relative vs absolute, and the API's temp-dir uploads get temp paths). Ingest the corpus from the repo root with `data/documents/`.

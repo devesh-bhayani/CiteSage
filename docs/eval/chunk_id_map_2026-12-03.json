@@ -1,0 +1,175 @@
+{
+  "description": "Chunk IDs before and after separator normalisation in _make_chunk_id (2026-12-03). Old IDs were built on Windows with source_file 'data\\\\documents\\\\<doc>.md'; new IDs hash 'data/documents/<doc>.md'. Chunk text is identical for all 34. Use this to translate IDs in reports written before 2026-12-03.",
+  "old_to_new": {
+    "eda09adb8dc9043d1d1ddfcc3303a7527dbc91d66212166a5f06f10377b20f9b": {
+      "new_id": "90e8d662e381354afbbaaffae76d37b7eee9016ddad0900000a47702b17047d8",
+      "source_file": "data/documents/bert_pretraining.md",
+      "chunk_index": 0
+    },
+    "c5d4025c61f4904be07019c2d8a18b3d28d63758f22a48bf81fe9d54b41816be": {
+      "new_id": "f955ebf620c7dcbea8697694195b6eefc91b5962fd15f5f305a0f163e11f27de",
+      "source_file": "data/documents/bert_pretraining.md",
+      "chunk_index": 1
+    },
+    "320fa0cdc76ccf539d3f9bf7a094724866dad675734cc7676c7cf99530dbceef": {
+      "new_id": "18b2709111806884db365c304fd6d00b1af34091967c966c5ef02bf68a5e5d3e",
+      "source_file": "data/documents/diffusion_models.md",
+      "chunk_index": 0
+    },
+    "c39a7c50030ddb05967ba8ad75a8c993652351d133f6cb9d32024cdb0f211869": {
+      "new_id": "7d7cb961e750ebe782207f616b2464363ccb9776e5ce4e0294eef6852ac736b0",
+      "source_file": "data/documents/diffusion_models.md",
+      "chunk_index": 1
+    },
+    "acd9a6f567196bb6735db5cd4b0424a4d576651353c79d0402b9f4cfae2e175b": {
+      "new_id": "2bfcbfb8e132bde006e00263826cf9a3b874cb23a74676b2058c636a7eb13fae",
+      "source_file": "data/documents/fine_tuning_transfer_learning.md",
+      "chunk_index": 0
+    },
+    "fdf0de2f8daa7ce8ab5fc5efbe1db8b0a5338013695cc76457c709f2b3dbd44e": {
+      "new_id": "1c605888bfa7d454877843cff1ae939ed6b8045e84c12e1c9f031856113e8f0f",
+      "source_file": "data/documents/fine_tuning_transfer_learning.md",
+      "chunk_index": 1
+    },
+    "40d51627651f630976facdde08e964c92a57a49c7630d1b760683e5c61e51d33": {
+      "new_id": "4e11d956971ae14000f61ef2ce71eeb461dfdf6969843584b87dc3c414d5f62b",
+      "source_file": "data/documents/gpt_autoregressive_lm.md",
+      "chunk_index": 0
+    },
+    "d01a797dad8d1635aed646b85af35d9e283d3f0e9594237e9e4f2448f3004b7c": {
+      "new_id": "ece605628efe86fde637be12c794a3715c9822293ca015937234f058e7f66bb7",
+      "source_file": "data/documents/gpt_autoregressive_lm.md",
+      "chunk_index": 1
+    },
+    "cf024eb3c238c68b7a0b0037d92e61e325834e997318c82c2de0dca3a14c1cb8": {
+      "new_id": "4cba362ddf7a45b9f9c17b1c248123d443e7f66f510b4604317803feacd131b7",
+      "source_file": "data/documents/layer_normalization.md",
+      "chunk_index": 0
+    },
+    "25cca35efa65336fad67800028eadc03ef6932e13509f73eba8e3da77a5c581c": {
+      "new_id": "e4078283ce2368bc174ae1bb381fc5f28ece01a1274a5c4d2c2d6dfb9cdc47b1",
+      "source_file": "data/documents/layer_normalization.md",
+      "chunk_index": 1
+    },
+    "f023821041530462dd9a03e3c8df6f18364459437115df0bc23cf6a11b6e2d60": {
+      "new_id": "6d16c3b111947d7baaf3783d03d2fd559ea48b55a1108337b6a506e77e3dd137",
+      "source_file": "data/documents/lstm_gru.md",
+      "chunk_index": 0
+    },
+    "0ad9d0b195d6daa2199cd327a3944c846eec793378daaab9bd62bf5a11e8c35f": {
+      "new_id": "e0a61a8430b1a5e9e242169f8f99c4ee554c95359a7edd3502236d27cc72f156",
+      "source_file": "data/documents/lstm_gru.md",
+      "chunk_index": 1
+    },
+    "5506c6ac6e0911d2fb546f32ca339e358295a66f1253331d7b905b671c46ea6e": {
+      "new_id": "2a5129b0576898f64d83f135a67b6e2343bfdbfeddeaf363d792b3767040a80c",
+      "source_file": "data/documents/optimizers.md",
+      "chunk_index": 0
+    },
+    "25bc34d71efdef28fd7a486bf4255995443b2b9ee29625cf408d1e8a0b392a4d": {
+      "new_id": "090f4f4dc3082afaea0e5d4b85598836ecd052522ec4b8241acd3a9672a68510",
+      "source_file": "data/documents/optimizers.md",
+      "chunk_index": 1
+    },
+    "aa9f742d2735d9fe7f2d2e58177ff887f6fa7e0a3ffabd1ad7608ed1f4646ac5": {
+      "new_id": "a3982d90dd810cf76c1710e7fd26f8c6626ffb3a8333e3964dca5efb19e2d47f",
+      "source_file": "data/documents/positional_encoding_variants.md",
+      "chunk_index": 0
+    },
+    "69e24946bb3ac6573cb2faa6f75b7177076cf472c6adf0097f4bd355d685dfe0": {
+      "new_id": "8b9f01cfe500646a626398c529f9ef0a3bafd63cc7f20b12be8a0930cb6a3d4f",
+      "source_file": "data/documents/positional_encoding_variants.md",
+      "chunk_index": 1
+    },
+    "510f5c63caac5b57063b942a17b041593a9ef43332293b247cb1f092078abe5f": {
+      "new_id": "9224841f541eae9a7fa44430f28b83c28338ef3efbe6796d640b69ea8e8bae8c",
+      "source_file": "data/documents/quantization.md",
+      "chunk_index": 0
+    },
+    "06baa1e9cf73e7a129fce79d19b69f1fc343ba47da428ac2af95b672ffd9d3cb": {
+      "new_id": "c2f67d7ad501282aba20bb641cc16b7803ba8dd86fa6d08f71adbd4c08e8728f",
+      "source_file": "data/documents/quantization.md",
+      "chunk_index": 1
+    },
+    "ddcd9f93b62287291a3a5adca56d64a3d5666ac4309c20bb3c9c708a0a199360": {
+      "new_id": "50a2cbe7865860557f26e45b7e4a619089ed8aef582df6f6920b11e505147053",
+      "source_file": "data/documents/recurrent_neural_networks.md",
+      "chunk_index": 0
+    },
+    "4d175529efefcf537e1e093e24aee567bec04987537bdcbfa70802e67bbe7f6e": {
+      "new_id": "087c99f29b598e71eccfbbe807d7edb407ff7a390cc72051472f60dce97c5be0",
+      "source_file": "data/documents/recurrent_neural_networks.md",
+      "chunk_index": 1
+    },
+    "f020319e471dce836eafafafeb29663c250131e3c67e5caeded8da04f22629fb": {
+      "new_id": "f0f042ea5dd1d464b306b1aebff74d2e51b5b765bf85e1782a22172649da9a55",
+      "source_file": "data/documents/regularization_dropout.md",
+      "chunk_index": 0
+    },
+    "f85a01b5e6144310eeea2a88b112ca029068f2da2811708654d7bc8f5fc93c2c": {
+      "new_id": "0ec88541a81908298357d032cc05bcabf920f60eb7ea17a8e17e92c1198aa230",
+      "source_file": "data/documents/regularization_dropout.md",
+      "chunk_index": 1
+    },
+    "17db490ad860b8cb747b4317922e25b84ae58e91cbdf1f3af3c0b7eb45b22378": {
+      "new_id": "d1cecc4ff52fa3134dcc8042be3e992727b30fa49b1264056c4e73dc2b328852",
+      "source_file": "data/documents/retrieval_augmented_generation.md",
+      "chunk_index": 0
+    },
+    "d915b0962322a62a33507b2fe2ffa9d212b9cb63496b48e740e1bfa23353eb2e": {
+      "new_id": "bf7ba1f29aedce45d22664e397aff9723a3195815a8b6c23ab7f2c6fd9181a19",
+      "source_file": "data/documents/retrieval_augmented_generation.md",
+      "chunk_index": 1
+    },
+    "da129180448339d2188922209c59ec4a5e07a0c0916ba9ada1d34d69427f1bb7": {
+      "new_id": "a3e0adb0889443f1bdbf7165f708d66d9f1df04b850d5d4ec747fbe7901222b0",
+      "source_file": "data/documents/tokenization.md",
+      "chunk_index": 0
+    },
+    "dade86b31489b584bc7a473ecbb9fd5de3cadca47b71a254a09990c4464e1308": {
+      "new_id": "b4f24a444b2c31086bc38038c4f1408ca1b9df39bd88eb9181c53cbc0180cc69",
+      "source_file": "data/documents/tokenization.md",
+      "chunk_index": 1
+    },
+    "931fb959fc8af9821b22dca2a8a2423fa6c7cb64f040b4e59ae02fa88ad077c3": {
+      "new_id": "22ae6bee51e5182773926fff628ef2c734081bc314d72450f2460c5d3b25d0a9",
+      "source_file": "data/documents/transformer_architecture.md",
+      "chunk_index": 0
+    },
+    "220b4908c37209a845952a33d9239579a6a7591dda7ba43f18552a7858b396a4": {
+      "new_id": "2e11384f854dea2fd01f0c5d4773edac6c806a8a10af986ea6633cbd07258173",
+      "source_file": "data/documents/transformer_architecture.md",
+      "chunk_index": 1
+    },
+    "39d3dad1620d0f3e510bc59e7eb396062b7c6e8336cab1c62027c6802db8a56a": {
+      "new_id": "c68acf47bd8f1cf32460fe9d9a526e2c0c90af0d9701d7bc6f7dcd0bdc0a9533",
+      "source_file": "data/documents/transformer_architecture.md",
+      "chunk_index": 2
+    },
+    "c806516a4a3d57f9fe09f63b2def4880198094d56f7adebff8ff07ccc22dcde4": {
+      "new_id": "c38c04a19e6fd24388a06524f6713d03f6906485c18e37751aa6c081d880c81c",
+      "source_file": "data/documents/transformer_architecture.md",
+      "chunk_index": 3
+    },
+    "e0e402789fba754ce556409b638a667c81ad6e315274fb57d25c0e10001ca745": {
+      "new_id": "e4dacd0e051c158935acfeddf6cb4e711a798c3ba6ddbf10d924986df30f83ce",
+      "source_file": "data/documents/vision_transformers.md",
+      "chunk_index": 0
+    },
+    "65793860427e23f50248a47a6e1dfedc43857249cbcff24280a419cffb8f7703": {
+      "new_id": "fffe3d9348fa1c55d39fe3497dae9eb8038804611b97de0e9caa863708b5eccb",
+      "source_file": "data/documents/vision_transformers.md",
+      "chunk_index": 1
+    },
+    "2aca5f438bc0397c5d22acf27d7c9a8d5afd8ff612ece0ec6cdee4f8f1955d81": {
+      "new_id": "7f7f5d3507fd3170e156310b2874b3473c5617efef7f69f7e7da9a04f8cf466b",
+      "source_file": "data/documents/word_embeddings.md",
+      "chunk_index": 0
+    },
+    "ea0910b880377e3df4ed8cf6ae383222805339fba083a89fa7db47760c34feb8": {
+      "new_id": "607ec428c0bfa1fcef6f4477b2ceb823a8bdd4da7ba15c51a5ba1e0bba8d78eb",
+      "source_file": "data/documents/word_embeddings.md",
+      "chunk_index": 1
+    }
+  }
+}

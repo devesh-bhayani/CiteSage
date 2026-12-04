@@ -167,6 +167,27 @@ class TestDeterminism:
         expected = hashlib.sha256((text + source).encode("utf-8")).hexdigest()
         assert _make_chunk_id(text, source) == expected
 
+    def test_chunk_id_is_identical_across_path_separators(self):
+        """A Windows-built index and a POSIX-built index must agree on IDs.
+
+        The golden dataset's expected_source_chunks were built on Windows; the
+        separator alone made 34/34 IDs differ after a rebuild on macOS.
+        """
+        text = "same chunk"
+        windows_id = _make_chunk_id(text, "data\\documents\\a.md")
+        posix_id = _make_chunk_id(text, "data/documents/a.md")
+        assert windows_id == posix_id
+        expected = hashlib.sha256(
+            (text + "data/documents/a.md").encode("utf-8")
+        ).hexdigest()
+        assert posix_id == expected
+
+    def test_normalising_separators_keeps_different_files_distinct(self):
+        text = "same chunk"
+        assert _make_chunk_id(text, "data\\documents\\a.md") != _make_chunk_id(
+            text, "data/documents/b.md"
+        )
+
 
 # ---------------------------------------------------------------------------
 # TokenChunker — metadata completeness
